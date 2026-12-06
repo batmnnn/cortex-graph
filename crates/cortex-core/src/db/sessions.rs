@@ -5,9 +5,10 @@ use crate::db::nodes::{new_entity_id, parse_db_enum};
 use crate::db::KgbDatabase;
 use crate::error::{CortexError, CortexResult};
 use crate::types::{
-    AttentionRole, AuditEntryRecord, CaptureTier, ForgetStats, GraphStats, ObservationRecord,
-    ReadingItemRecord, ReadingRung, WorkSessionRecord,
+    AuditEntryRecord, ForgetStats, GraphStats, ObservationRecord,
+    ReadingItemRecord, WorkSessionRecord,
 };
+use chrono::Datelike;
 use rusqlite::{params, OptionalExtension, Row, Transaction};
 
 const SESSION_COLUMNS: &str = "\

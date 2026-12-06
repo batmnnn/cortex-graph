@@ -1890,23 +1890,24 @@ mod tests {
 
     #[test]
     fn wikilinks_ignore_fences_and_clean_targets() {
-        let markdown = "\
-See [[Alpha]] and [[Beta|Alias]] and [[Gamma#Heading|Show]].\n\
-[[Delta#^block]]\n\
-![[Echo]]\n\
-[[  Padded  ]]\n\
-[[]]\n\
-[[#local]]\n\
-```dataviewjs\n\
-const x = \"[[Hidden Link]]\";\n\
-```\n\
-~~~\n\
-[[Also Hidden]]\n\
-~~~\n\
-    ```\n\
-[[Indented Code Is Not A Fence]]\n\
-    ```\n\
-[[Zeta]]\n";
+        let markdown = concat!(
+            "See [[Alpha]] and [[Beta|Alias]] and [[Gamma#Heading|Show]].\n",
+            "[[Delta#^block]]\n",
+            "![[Echo]]\n",
+            "[[  Padded  ]]\n",
+            "[[]]\n",
+            "[[#local]]\n",
+            "```dataviewjs\n",
+            "const x = \"[[Hidden Link]]\";\n",
+            "```\n",
+            "~~~\n",
+            "[[Also Hidden]]\n",
+            "~~~\n",
+            "    ```\n",
+            "[[Indented Code Is Not A Fence]]\n",
+            "    ```\n",
+            "[[Zeta]]\n",
+        );
         let parsed = parse_obsidian_markdown(markdown);
         assert_eq!(
             parsed.wikilinks,
@@ -2115,9 +2116,9 @@ Footnote after [[Tail]].\n";
         let lf =
             "# 深度学习 😊\n\n> [!note] Outer\n> > [!warning] Inner\n> > [[内链]]\n\n⟦HUMAN⟧ نص\n";
         let crlf = lf.replace('\n', "\r\n");
-        for sample in [lf, crlf] {
-            let before = parse_obsidian_markdown(&sample);
-            let (rendered, hash, _) = render_or_update_note(Some(&sample), &nb).unwrap();
+        for sample in [lf, &crlf] {
+            let before = parse_obsidian_markdown(sample);
+            let (rendered, hash, _) = render_or_update_note(Some(sample), &nb).unwrap();
             let after = parse_obsidian_markdown(&rendered);
             assert_eq!(before.zone1_human, after.zone1_human);
             assert_eq!(hash, before.zone1_hash);

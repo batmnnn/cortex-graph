@@ -1075,13 +1075,14 @@ impl EnrichmentWorker {
 
         note_http_attempt();
         let client = self.client.clone();
+        let model_req = model.clone();
         let dispatched = block_on_http(async move {
             match kind {
                 CloudKind::Anthropic => {
-                    post_anthropic(client, &api_key, &model, &user_message).await
+                    post_anthropic(client, &api_key, &model_req, &user_message).await
                 }
-                CloudKind::OpenAi => post_openai(client, &api_key, &model, &user_message).await,
-                CloudKind::Gemini => post_gemini(client, &api_key, &model, &user_message).await,
+                CloudKind::OpenAi => post_openai(client, &api_key, &model_req, &user_message).await,
+                CloudKind::Gemini => post_gemini(client, &api_key, &model_req, &user_message).await,
             }
         });
 

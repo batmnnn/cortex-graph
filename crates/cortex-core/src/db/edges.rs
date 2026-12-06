@@ -204,7 +204,6 @@ impl KgbDatabase {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::db::KgbDatabase;
     use crate::types::{
         make_canonical_key, AttentionRole, CaptureTier, EdgeProvenance, EnrichmentStatus,

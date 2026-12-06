@@ -305,7 +305,7 @@ fn secret_patterns() -> &'static SecretPatterns {
             r"\beyJ[A-Za-z0-9_-]{8,200}\.[A-Za-z0-9_-]{8,400}\.[A-Za-z0-9_-]{8,200}\b",
         ),
         aws: must_regex(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"),
-        openai: must_regex(r"(?<![A-Za-z0-9])sk-[A-Za-z0-9][A-Za-z0-9_\-]{19,120}"),
+        openai: must_regex(r"\bsk-[A-Za-z0-9][A-Za-z0-9_\-]{19,120}"),
         github: must_regex(r"\bgh[pousr]_[A-Za-z0-9]{20,80}\b"),
         slack: must_regex(r"\bxox[baprs]-[A-Za-z0-9-]{10,80}"),
         stripe: must_regex(r"\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}"),

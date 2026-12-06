@@ -121,7 +121,7 @@ impl PigEngine {
 
     /// Highlight adds 0.10. Three or more focus switches add 0.06. Cap 0.15.
     pub fn compute_friction_bonus(was_highlighted: bool, switch_count: u32) -> f64 {
-        let mut bonus = 0.0;
+        let mut bonus: f64 = 0.0;
         if was_highlighted {
             bonus += 0.10;
         }

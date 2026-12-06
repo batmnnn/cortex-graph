@@ -1,0 +1,10 @@
+/target/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+/demo-vault/
+.DS_Store
+node_modules/
+dist/
+.build/
+*.xcodeproj/

@@ -3,8 +3,7 @@
 use crate::db::KgbDatabase;
 use crate::error::{CortexError, CortexResult};
 use crate::types::{
-    normalize_term, EnrichmentStatus, LifecycleState, MasteryState, NodeAliasRecord, NodeRecord,
-    NodeType, SearchFilters,
+    normalize_term, EnrichmentStatus, LifecycleState, MasteryState, NodeAliasRecord,     NodeRecord, SearchFilters,
 };
 use crate::vector::{pack_f32_le, unpack_f32_le};
 use rusqlite::{params, Connection, OptionalExtension, Row};

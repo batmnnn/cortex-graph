@@ -492,7 +492,8 @@ mod tests {
         std::fs::write(vault.join("Notes/nested/C.md"), "plain [[A]]\n").unwrap();
         std::fs::write(vault.join("ignore.txt"), "nope").unwrap();
         symlink(vault.join("Concepts/A.md"), vault.join("linked.md")).unwrap();
-        let outside = dir.path().join("outside");
+        let outside_dir = tempfile::tempdir().unwrap();
+        let outside = outside_dir.path().join("outside");
         std::fs::create_dir_all(outside.join("secret")).unwrap();
         std::fs::write(outside.join("secret/hidden.md"), "[[Nope]]").unwrap();
         symlink(&outside, vault.join("escape")).unwrap();
