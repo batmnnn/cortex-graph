@@ -1,0 +1,9 @@
+{
+  "id": "cortex-os",
+  "name": "Cortex OS Knowledge Graph",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Right-sidebar inspector for the local Cortex OS Knowledge Graph Base: mastery half-life, typed edges, verified reading ladders, and episodic provenance.",
+  "author": "Cortex OS",
+  "isDesktopOnly": true
+}
