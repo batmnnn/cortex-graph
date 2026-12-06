@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: #0c0e11;
+  color: #f3efe6;
+  font-family: Figtree, "Avenir Next", "Segoe UI", sans-serif;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: #c6a36a;
+  color: #16130e;
+}
+
+:focus-visible {
+  outline: 1px solid #c6a36a;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  .field {
+    width: 100%;
+    border: 1px solid #313842;
+    border-radius: 2px;
+    background: #0c0e11;
+    color: #f3efe6;
+    padding: 0.45rem 0.6rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  .field::placeholder {
+    color: #6e766f;
+  }
+
+  .field:focus {
+    border-color: #c6a36a;
+  }
+
+  .well {
+    background-color: #101318;
+    background-image:
+      linear-gradient(to right, rgba(243, 239, 230, 0.035) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(243, 239, 230, 0.035) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+
+  .kbd {
+    border: 1px solid #313842;
+    border-bottom-width: 2px;
+    border-radius: 2px;
+    background: #1b1f26;
+    color: #a7ada6;
+    padding: 0 0.3rem;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 10px;
+    line-height: 1.5;
+  }
+}
