@@ -45,6 +45,7 @@ export function GraphView({ active }: { active: boolean }) {
     loading,
     error,
     online,
+    sample,
     refreshedAt,
     refresh,
     selectedId,
@@ -136,7 +137,7 @@ export function GraphView({ active }: { active: boolean }) {
     domain !== "all" || mastery.size !== MASTERY_STATES.length || relations.size !== RELATION_TYPES.length;
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col max-md:overflow-y-auto">
       <div className={cx("shrink-0 space-y-2 border-b border-rule bg-graphite px-3 py-2", selectedId && "max-md:hidden")}>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[11px] text-faint">Edges</span>
@@ -233,14 +234,14 @@ export function GraphView({ active }: { active: boolean }) {
         </div>
       )}
 
-      {!online && graph && (
+      {!online && !sample && graph && (
         <div className="flex shrink-0 items-center justify-between gap-3 border-b border-rule bg-panel px-3 py-1.5 text-[12px] text-clay">
           <span>Live link interrupted. Showing the last graph from {formatWhen(refreshedAt)}.</span>
           <Button onClick={() => void refresh()}>Retry</Button>
         </div>
       )}
 
-      <div className="relative flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 max-md:min-h-[320px] max-md:flex-none">
         <div className="flex min-w-0 flex-1 flex-col">
           {!graph && loading && (
             <div className="flex flex-1 items-center">
@@ -288,7 +289,7 @@ export function GraphView({ active }: { active: boolean }) {
           )}
           <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-rule px-3 py-1.5 text-[11px] leading-relaxed text-faint">
             <span>Disc color is mastery. The ring is recall. Drag the canvas to pan, scroll to zoom, drag a node to pin it.</span>
-            <span className="font-mono">{apiBaseLabel}</span>
+            <span className="font-mono">{sample ? "seeded sample graph" : apiBaseLabel}</span>
           </div>
         </div>
         {selectedId && <Inspector nodeId={selectedId} />}
@@ -314,7 +315,7 @@ function GraphCanvas({
   pathIds: string[];
   onSelect: (id: string) => void;
 }) {
-  const { frameId, clearFrame, online } = useStudio();
+  const { frameId, clearFrame, online, sample } = useStudio();
   const hostRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const prevLayout = useRef<Record<string, Point>>({});
@@ -614,7 +615,7 @@ function GraphCanvas({
         Reset view
       </button>
       <div className="pointer-events-none absolute bottom-3 left-3 z-10 font-mono text-[10px] tracking-[0.14em] text-faint">
-        KGB · {online ? "LIVE" : "OFFLINE"}
+        KGB · {online ? "LIVE" : sample ? "SAMPLE" : "OFFLINE"}
       </div>
       <svg
         ref={svgRef}

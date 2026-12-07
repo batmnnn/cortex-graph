@@ -17,7 +17,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 export function TopBar() {
-  const { graph, online, refreshedAt, setView, selectNode, busy, seedDemo, syncVault } = useStudio();
+  const { graph, online, sample, refreshedAt, setView, selectNode, busy, seedDemo, syncVault } = useStudio();
   const stats = graph?.stats;
   const inputRef = useRef<HTMLInputElement>(null);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -123,10 +123,10 @@ export function TopBar() {
             </div>
             <div className="mt-0.5 flex items-center gap-1.5 font-mono text-[10px] text-faint">
               <span
-                className={cx("inline-block h-1.5 w-1.5", online ? "bg-sage" : "bg-clay")}
-                title={online ? `Live · ${apiBaseLabel}` : `Offline · ${apiBaseLabel}`}
+                className={cx("inline-block h-1.5 w-1.5", online ? "bg-sage" : sample ? "bg-brass" : "bg-clay")}
+                title={online ? `Live · ${apiBaseLabel}` : sample ? "Sample graph" : `Offline · ${apiBaseLabel}`}
               />
-              {online ? "Live" : "Offline"}
+              {online ? "Live" : sample ? "Sample" : "Offline"}
               {refreshedAt ? ` · ${new Date(refreshedAt).toLocaleTimeString()}` : ""}
             </div>
           </div>

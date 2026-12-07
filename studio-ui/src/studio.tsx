@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api, errorMessage } from "./api";
+import { api, dataSource, errorMessage } from "./api";
 import type { FullGraphSnapshot, NodeRecord } from "./types";
 
 export type ViewId = "graph" | "capture" | "debt" | "path" | "audit";
@@ -35,6 +35,7 @@ interface StudioContextValue {
   loading: boolean;
   error: string | null;
   online: boolean;
+  sample: boolean;
   refreshedAt: number | null;
   refresh: (opts?: { silent?: boolean }) => Promise<FullGraphSnapshot | null>;
   selectedId: string | null;
@@ -66,6 +67,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(false);
+  const [sample, setSample] = useState(false);
   const [refreshedAt, setRefreshedAt] = useState<number | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [frameId, setFrameId] = useState<string | null>(null);
@@ -95,7 +97,8 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       const next = await api.graph();
       setGraph(next);
       setError(null);
-      setOnline(true);
+      setSample(dataSource() === "sample");
+      setOnline(dataSource() === "live");
       setRefreshedAt(Date.now());
       hasGraph.current = true;
       return next;
@@ -183,6 +186,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       online,
+      sample,
       refreshedAt,
       refresh,
       selectedId,
@@ -206,6 +210,7 @@ export function StudioProvider({ children }: { children: ReactNode }) {
       loading,
       error,
       online,
+      sample,
       refreshedAt,
       refresh,
       selectedId,

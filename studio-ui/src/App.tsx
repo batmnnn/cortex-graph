@@ -36,7 +36,7 @@ function Toasts() {
 }
 
 function Shell() {
-  const { view } = useStudio();
+  const { view, sample } = useStudio();
   useEffect(() => {
     const current = VIEWS.find((entry) => entry.id === view);
     document.title = `${current?.title ?? "Studio"} · Cortex OS`;
@@ -45,6 +45,11 @@ function Shell() {
   return (
     <div className="flex h-full min-h-0 flex-col bg-obsidian text-paper">
       <TopBar />
+      {sample && (
+        <div className="shrink-0 border-b border-rule bg-graphite px-3 py-1.5 text-[12px] text-mist">
+          Sample graph. This published Studio has no Mac attached, so the nodes below are the seeded Knowledge Graph Base. On your machine the same screens talk to the local graph server.
+        </div>
+      )}
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <Rail />
         <main className="min-h-0 min-w-0 flex-1">

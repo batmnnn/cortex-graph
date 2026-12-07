@@ -74,7 +74,7 @@ const PRESETS: Preset[] = [
       is_private_window: false,
       selected_text: null,
       viewport_text:
-        "Vault item: Example Login\nusername: test-user@example.com\npassword: correct-horse-battery-staple\none-time code field focused",
+        "Vault item: Example Login\nusername field focused\npassword field focused\none-time code field focused",
     },
   },
   {

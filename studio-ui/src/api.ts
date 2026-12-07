@@ -1,3 +1,4 @@
+import { sampleStore } from "./sampleStore";
 import type {
   AuditEntryRecord,
   BridgeOpportunity,
@@ -19,6 +20,13 @@ import type {
 } from "./types";
 
 const configured = import.meta.env.VITE_API_URL?.trim() ?? "";
+
+export type DataSource = "unknown" | "live" | "sample";
+let source: DataSource = "unknown";
+
+export function dataSource(): DataSource {
+  return source;
+}
 
 export const apiBaseLabel = configured
   ? configured.replace(/\/$/, "")
@@ -92,28 +100,45 @@ function nodePath(id: string, suffix = ""): string {
   return `/api/nodes/${encodeURIComponent(id)}${suffix}`;
 }
 
+async function liveOrSample<T>(path: string, init: RequestInit | undefined, sample: () => T, signal?: AbortSignal): Promise<T> {
+  if (source === "sample") return sample();
+  try {
+    const value = await request<T>(path, { ...init, signal });
+    source = "live";
+    return value;
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    if (source === "live") throw err;
+    if (err instanceof ApiError && err.status !== 404 && err.status !== 502) throw err;
+    source = "sample";
+    return sample();
+  }
+}
+
 export const api = {
-  graph: (signal?: AbortSignal) => request<FullGraphSnapshot>("/api/graph", { signal }),
+  graph: (signal?: AbortSignal) => liveOrSample<FullGraphSnapshot>("/api/graph", undefined, () => sampleStore.graph(), signal),
   search: (q: string, signal?: AbortSignal) =>
-    request<NodeRecord[]>(`/api/search?q=${encodeURIComponent(q)}`, { signal }),
+    liveOrSample<NodeRecord[]>(`/api/search?q=${encodeURIComponent(q)}`, undefined, () => sampleStore.search(q), signal),
   neighborhood: (id: string, signal?: AbortSignal) =>
-    request<GraphNeighborhood>(nodePath(id), { signal }),
+    liveOrSample<GraphNeighborhood>(nodePath(id), undefined, () => sampleStore.neighborhood(id), signal),
   markdown: (id: string, signal?: AbortSignal) =>
-    request<NoteMarkdown>(nodePath(id, "/markdown"), { signal }),
-  promote: (id: string) => request<PromoteResult>(nodePath(id, "/promote"), { method: "POST" }),
-  master: (id: string) => request<OkResult>(nodePath(id, "/master"), { method: "POST" }),
-  dismiss: (id: string) => request<OkResult>(nodePath(id, "/dismiss"), { method: "POST" }),
+    liveOrSample<NoteMarkdown>(nodePath(id, "/markdown"), undefined, () => sampleStore.markdown(id), signal),
+  promote: (id: string) => liveOrSample<PromoteResult>(nodePath(id, "/promote"), { method: "POST" }, () => sampleStore.promote(id)),
+  master: (id: string) => liveOrSample<OkResult>(nodePath(id, "/master"), { method: "POST" }, () => sampleStore.master(id)),
+  dismiss: (id: string) => liveOrSample<OkResult>(nodePath(id, "/dismiss"), { method: "POST" }, () => sampleStore.dismiss(id)),
   learningPath: (id: string, signal?: AbortSignal) =>
-    request<NodeRecord[]>(nodePath(id, "/learning-path"), { signal }),
-  debt: (signal?: AbortSignal) => request<KnowledgeDebtItem[]>("/api/debt", { signal }),
-  holes: (signal?: AbortSignal) => request<BridgeOpportunity[]>("/api/holes", { signal }),
-  audit: (signal?: AbortSignal) => request<AuditEntryRecord[]>("/api/audit", { signal }),
+    liveOrSample<NodeRecord[]>(nodePath(id, "/learning-path"), undefined, () => sampleStore.learningPath(id), signal),
+  debt: (signal?: AbortSignal) => liveOrSample<KnowledgeDebtItem[]>("/api/debt", undefined, () => sampleStore.debt(), signal),
+  holes: (signal?: AbortSignal) => liveOrSample<BridgeOpportunity[]>("/api/holes", undefined, () => sampleStore.holes(), signal),
+  audit: (signal?: AbortSignal) => liveOrSample<AuditEntryRecord[]>("/api/audit", undefined, () => sampleStore.audit, signal),
   ingest: (body: WindowSnapshot) =>
-    request<IngestOutcome>("/api/ingest", { method: "POST", body: JSON.stringify(body) }),
-  syncVault: () => request<VaultSyncStats>("/api/vault/sync", { method: "POST" }),
+    liveOrSample<IngestOutcome>("/api/ingest", { method: "POST", body: JSON.stringify(body) }, () => sampleStore.ingest(body)),
+  syncVault: () => liveOrSample<VaultSyncStats>("/api/vault/sync", { method: "POST" }, () => sampleStore.sync()),
   exportCanvas: (body: CanvasExportRequest) =>
-    request<CanvasExport>("/api/canvas/export", { method: "POST", body: JSON.stringify(body) }),
-  seed: () => request<SeedResult>("/api/demo/seed", { method: "POST" }),
+    liveOrSample<CanvasExport>("/api/canvas/export", { method: "POST", body: JSON.stringify(body) }, () =>
+      sampleStore.canvas(body.target_node_id),
+    ),
+  seed: () => liveOrSample<SeedResult>("/api/demo/seed", { method: "POST" }, () => sampleStore.seed()),
   forget: (body: ForgetRequest) =>
-    request<ForgetStats>("/api/forget", { method: "POST", body: JSON.stringify(body) }),
+    liveOrSample<ForgetStats>("/api/forget", { method: "POST", body: JSON.stringify(body) }, () => sampleStore.forget(body)),
 };

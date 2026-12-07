@@ -48,6 +48,8 @@ cargo run -p cortex-server -- \
 
 Open `http://127.0.0.1:14780` in your browser (or run `cd studio-ui && npm run dev` on port `14781` with hot reload proxied to `14780`).
 
+The Studio talks to that local server when it answers. If `/api` is missing — which is the case for a static publish of `studio-ui` — the same screens load a seeded sample Knowledge Graph Base and label the session **Sample**. Nothing from that sample is written to a vault.
+
 ### 3. Use the `cortex` CLI Directly Against Any Obsidian Vault
 ```bash
 cargo run -p cortex-cli -- --db ./cortex_kgb.sqlite --vault ./demo-vault demo

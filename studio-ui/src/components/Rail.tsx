@@ -67,7 +67,7 @@ export function Rail() {
         onClick={() => setView(id)}
         className={cx(
           "flex items-center gap-2 text-[12px] font-medium",
-          vertical ? "w-full flex-col gap-1 px-1 py-2.5" : "shrink-0 px-3 py-2",
+          vertical ? "w-full flex-col gap-1 px-1 py-2.5" : "min-w-0 flex-1 justify-center px-1 py-2",
           active ? "text-brass" : "text-mist hover:text-paper",
         )}
       >
