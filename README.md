@@ -22,7 +22,8 @@ Cortex captures high-value technical concepts from your active desktop windows, 
 ```text
 .
 ├── Cargo.toml                  # Rust workspace
-├── PRD.md                      # Concise product spec
+├── PRD.md                      # Concise product spec (current 4-feature app)
+├── PRD-full-vision.md          # Original full-scale Cortex OS specification (long-term roadmap)
 ├── server/                     # Slim Rust backend (Axum + SQLite + Reqwest)
 │   └── src/
 │       ├── main.rs             # 9 REST endpoints + static UI serving
