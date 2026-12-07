@@ -4,9 +4,10 @@ import type { PrivacyState } from "../types";
 
 interface Props {
   onToast: (msg: string) => void;
+  onReset: () => Promise<void>;
 }
 
-export function PrivacyView({ onToast }: Props) {
+export function PrivacyView({ onToast, onReset }: Props) {
   const [state, setState] = useState<PrivacyState | null>(null);
   const [newPattern, setNewPattern] = useState("");
 
@@ -36,10 +37,10 @@ export function PrivacyView({ onToast }: Props) {
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 p-5 lg:grid-cols-2">
-      <div className="space-y-4 border border-rule bg-graphite p-5">
+    <div className="doc-page grid gap-8 lg:grid-cols-2">
+      <div className="space-y-4">
         <div>
-          <h2 className="font-display text-2xl text-paper">Privacy Blocklist</h2>
+          <h2 className="text-[22px] font-semibold text-paper">Privacy</h2>
           <p className="mt-1 text-[13px] text-mist">
             Any window whose app name or title contains one of these words is dropped immediately before text extraction.
           </p>
@@ -54,11 +55,15 @@ export function PrivacyView({ onToast }: Props) {
           />
           <button
             type="submit"
-            className="shrink-0 border border-brass bg-brass px-3.5 py-1.5 text-[12px] font-semibold text-ink hover:bg-[#d4b57e]"
+            className="mod-cta shrink-0"
           >
             Add Rule
           </button>
         </form>
+
+        <button type="button" className="text-[14px] text-[var(--text-accent)] hover:underline" onClick={() => void onReset()}>
+          Reload the demo vault
+        </button>
 
         <div className="flex flex-wrap gap-2">
           {(state?.blocked_rules ?? []).map((rule) => (
@@ -80,9 +85,9 @@ export function PrivacyView({ onToast }: Props) {
         </div>
       </div>
 
-      <div className="space-y-3 border border-rule bg-graphite p-5">
+      <div className="space-y-3">
         <div>
-          <h2 className="font-display text-2xl text-paper">Recent Capture Log</h2>
+          <h2 className="text-[22px] font-semibold text-paper">Capture log</h2>
           <p className="mt-1 text-[13px] text-mist">
             Every saved desktop sighting stays local in your SQLite database.
           </p>

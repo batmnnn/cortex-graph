@@ -50,10 +50,10 @@ export function CaptureView({ onCaptured, onJumpToNode }: Props) {
   }
 
   return (
-    <div className="mx-auto grid max-w-5xl gap-6 p-5 lg:grid-cols-2">
-      <form onSubmit={(e) => void runCapture(e)} className="space-y-4 border border-rule bg-graphite p-5">
+    <div className="doc-page grid gap-8 lg:grid-cols-2">
+      <form onSubmit={(e) => void runCapture(e)} className="space-y-4">
         <div>
-          <h2 className="font-display text-2xl text-paper">Desktop Window Capture</h2>
+          <h2 className="text-[22px] font-semibold text-paper">Capture</h2>
           <p className="mt-1 text-[13px] text-mist">
             On macOS, <code className="font-mono text-brass">mac-watcher/watch_mac.py</code> sends your active window
             here automatically. Use this panel to test or demo the exact same pipeline live.
@@ -103,14 +103,14 @@ export function CaptureView({ onCaptured, onJumpToNode }: Props) {
         <button
           type="submit"
           disabled={busy}
-          className="border border-brass bg-brass px-4 py-2 text-[13px] font-semibold text-ink hover:bg-[#d4b57e] disabled:opacity-50"
+          className="mod-cta"
         >
           {busy ? "Running pipeline…" : "Run Capture Pipeline"}
         </button>
       </form>
 
-      <div className="space-y-4 border border-rule bg-graphite p-5">
-        <h3 className="font-display text-xl text-paper">Pipeline Result</h3>
+      <div className="space-y-4">
+        <h3 className="text-[22px] font-semibold text-paper">Result</h3>
 
         {!result ? (
           <p className="text-[13px] leading-relaxed text-mist">
