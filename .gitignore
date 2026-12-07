@@ -2,6 +2,7 @@
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+/vault/
 /demo-vault/
 .DS_Store
 node_modules/

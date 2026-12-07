@@ -1,79 +1,67 @@
-# Cortex OS — Ambient macOS Knowledge Engine & Knowledge Graph Base
+# Cortex — Desktop Knowledge Graph & Obsidian Sync
 
-Cortex OS is a local-first ambient knowledge engine for macOS built around a **first-class Knowledge Graph Base (KGB)** synchronized bidirectionally with **Obsidian**. It observes active and co-active macOS windows through a zero-pixel-first perception cascade, filters raw screen text through a hard Privacy Firewall and **Personal Information Gain (PIG)** scorer, fuses cross-window concepts into a typed temporal graph, writes Two-Zone safe Obsidian notes and JSON Canvas 1.0 maps, and exposes the live graph via a Knowledge Graph Studio UI, an Obsidian Companion Plugin, and a local MCP server.
+Cortex captures high-value technical concepts from your active desktop windows, filters out common stopwords (`is`, `am`, `are`, `the`, ...), builds a linked **Knowledge Graph Base** in SQLite, writes plain Markdown notes (`[[wikilinks]]`) directly into an **Obsidian** vault, and uses an AI API to attach summaries and reading links.
 
-See `PRD.md` for the full end-to-end specification.
+## How It Works (4 Simple Features)
 
-## Repository Structure
+1. **Desktop Capture + Privacy Blocklist** (`mac-watcher/watch_mac.py`, `server/src/privacy.rs`)
+   - Reads the active macOS app name, window title, and visible text every few seconds.
+   - Immediately drops private windows (`1Password`, `Keychain`, `Incognito`, `Signal`, `.env`, or any custom rule you add).
+2. **Rare-Term Filter** (`server/src/filter.rs`)
+   - Strips common English stopwords and UI boilerplate.
+   - Scores technical terms and 2-word phrases (`PagedAttention`, `KV Cache`, `Speculative Decoding`, `Vector Clock`) by rarity and keeps only high-value terms.
+3. **Knowledge Graph Base + Obsidian Vault** (`server/src/db.rs`, `server/src/obsidian.rs`)
+   - Stores `concepts`, `links`, `sightings`, and `reading_links` in a single SQLite database (`WAL` mode).
+   - Concepts seen together in the same window are linked automatically.
+   - Every concept is written as `vault/Concepts/<Concept>.md` with `[[wikilinks]]` so Obsidian displays the graph natively—no plugin required.
+4. **AI Reading Companion** (`server/src/ai.rs`)
+   - Click **Enrich with AI** on any concept to attach a plain-English summary and 3 reading links via an OpenAI-compatible API (`OPENAI_API_KEY`), with a clean built-in offline fallback when no key is set.
+
+## Repository Layout
 
 ```text
 .
-├── PRD.md                     # Complete 12-section + 2-appendix Product Requirements Document
-├── Cargo.toml                 # Rust workspace root
-├── crates/
-│   ├── cortex-core/           # Canonical Knowledge Graph Base (SQLite WAL + FTS5 + local vectors),
-│   │                          # Entity Resolution, Privacy Firewall, Stage-1 Filter, PIG Engine,
-│   │                          # Graph Intelligence (Lexical Horizon, Prereq Paths, Structural Holes,
-│   │                          # Mastery Half-Life, Knowledge Debt), Obsidian Two-Zone AST Writer,
-│   │                          # JSON Canvas 1.0 generator, and Tier-3 Grounded Enrichment Worker
-│   ├── cortex-cli/            # `cortex` CLI for indexing, ingesting, querying, and exporting canvases
-│   ├── cortex-server/         # Local HTTP REST + JSON-RPC 2.0 + Unix Domain Socket daemon
-│   └── cortex-mcp/            # Local stdio MCP server exposing 6 KGB tools to AI coding agents
-├── studio-ui/                 # Live Knowledge Graph Studio web app (Vite + React + Tailwind)
-├── obsidian-plugin/           # Lightweight TypeScript Obsidian Companion Plugin (`esbuild`)
-└── macos-app/CortexOS/        # Native macOS 14+ SwiftUI/AppKit app (Menu Bar, Tier-0/1/2 Perception,
-                               # mlx-swift Local AI, Cmd+Shift+K Ambient HUD, Native Graph Studio)
+├── Cargo.toml                  # Rust workspace
+├── PRD.md                      # Concise product spec
+├── server/                     # Slim Rust backend (Axum + SQLite + Reqwest)
+│   └── src/
+│       ├── main.rs             # 9 REST endpoints + static UI serving
+│       ├── privacy.rs          # Editable window/app blocklist
+│       ├── filter.rs           # Stopword removal + rare-term scoring
+│       ├── db.rs               # 4-table SQLite Knowledge Graph Base
+│       ├── obsidian.rs         # Markdown + [[wikilinks]] vault writer
+│       ├── ai.rs               # Optional AI API + offline fallback
+│       └── seed.rs             # 8-concept demo dataset
+├── mac-watcher/
+│   └── watch_mac.py            # Tiny zero-dependency macOS window watcher
+└── studio-ui/                  # 4-tab React + TypeScript + Tailwind UI
 ```
 
 ## Quickstart
 
-### 1. Run the Full Rust Test Suite (92 Tests: Unit, Fuzz, Red-Team & Scale)
+### 1. Run Backend Tests
 ```bash
-cargo test --workspace
+cargo test
 ```
-*(Requires Rust 1.85+ / `stable` toolchain.)*
 
-### 2. Run the Live Knowledge Graph Server & Studio UI
-Build the Studio UI and start `cortex-server` (seeds a realistic multi-window KGB and Obsidian vault into `./demo-vault` on first run):
-
+### 2. Build the Web UI and Start the Local Server
 ```bash
 cd studio-ui && npm install && npm run build && cd ..
-cargo run -p cortex-server -- \
-  --port 14780 \
-  --db ./cortex_kgb.sqlite \
-  --vault ./demo-vault \
-  --seed-if-empty \
-  --static-dir ./studio-ui/dist
+cargo run -- --port 14780 --db ./cortex.sqlite --vault ./vault --static-dir ./studio-ui/dist
 ```
+Open `http://127.0.0.1:14780` in your browser. Point Obsidian at the `./vault` folder to open the synced notes.
 
-Open `http://127.0.0.1:14780` in your browser (or run `cd studio-ui && npm run dev` on port `14781` with hot reload proxied to `14780`).
-
-The Studio talks to that local server when it answers. If `/api` is missing — which is the case for a static publish of `studio-ui` — the same screens load a seeded sample Knowledge Graph Base and label the session **Sample**. Nothing from that sample is written to a vault.
-
-### 3. Use the `cortex` CLI Directly Against Any Obsidian Vault
+*(Optional)* Enable live AI reading notes by exporting your key before starting the server:
 ```bash
-cargo run -p cortex-cli -- --db ./cortex_kgb.sqlite --vault ./demo-vault demo
-cargo run -p cortex-cli -- --db ./cortex_kgb.sqlite search "rejection sampling"
-cargo run -p cortex-cli -- --db ./cortex_kgb.sqlite holes
-cargo run -p cortex-cli -- --db ./cortex_kgb.sqlite debt
+export OPENAI_API_KEY="sk-..."
+# Optional overrides: OPENAI_BASE_URL, OPENAI_MODEL (defaults to gpt-4o-mini)
 ```
 
-### 4. Connect the Local MCP Server to Cursor or Claude Desktop
+### 3. Run the macOS Desktop Watcher (macOS only)
+Grant your Terminal Accessibility permission in **System Settings → Privacy & Security → Accessibility**, then run:
 ```bash
-cargo build --release -p cortex-mcp
+python3 mac-watcher/watch_mac.py
 ```
-Point your MCP client at `./target/release/cortex-mcp --db /path/to/cortex_kgb.sqlite --vault /path/to/ObsidianVault`.
-Exposes `kgb.search_concepts`, `kgb.get_neighborhood`, `kgb.get_active_session`, `kgb.find_learning_path`, `kgb.get_knowledge_debt`, and `kgb.promote_concept`.
 
-### 5. Build the Obsidian Companion Plugin
-```bash
-cd obsidian-plugin
-npm install && npm run build
-```
-Copy `manifest.json`, `main.js`, and `styles.css` into `<YourVault>/.obsidian/plugins/cortex-os/`.
-
-### 6. Build the Native macOS App (on macOS 14+ Apple Silicon)
-```bash
-cd macos-app/CortexOS
-swift build        # or `xcodegen generate` to open CortexOS.xcodeproj in Xcode
-```
+### 4. Static Web Demo Mode
+When `studio-ui` is hosted without the Rust server (such as on Grok Build), it automatically switches to **Demo Mode** so Capture, Rare-Term Filtering, Knowledge Graph exploration, Obsidian Markdown preview, and Privacy rules all work right in the browser.
