@@ -1,11 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api";
-import type { ConceptDetail } from "../types";
+import type { AiSettings, ConceptDetail } from "../types";
 
 interface Props {
   conceptId: number;
   onOpenName: (name: string) => void;
   onToast: (message: string) => void;
+  onEnriched: () => Promise<void>;
 }
 
 function inline(text: string, onWiki: (name: string) => void): ReactNode[] {
@@ -43,8 +44,9 @@ function inline(text: string, onWiki: (name: string) => void): ReactNode[] {
   return nodes;
 }
 
-export function NoteView({ conceptId, onOpenName, onToast }: Props) {
+export function NoteView({ conceptId, onOpenName, onToast, onEnriched }: Props) {
   const [detail, setDetail] = useState<ConceptDetail | null>(null);
+  const [aiSettings, setAiSettings] = useState<AiSettings | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -53,17 +55,30 @@ export function NoteView({ conceptId, onOpenName, onToast }: Props) {
     api.conceptDetail(conceptId).then((next) => {
       if (!cancel) setDetail(next);
     });
+    api.aiSettings().then((next) => {
+      if (!cancel) setAiSettings(next);
+    }).catch(() => {});
     return () => {
       cancel = true;
     };
   }, [conceptId]);
+
+  const activeProvLabel =
+    aiSettings?.providers.find((p) => p.id === aiSettings.provider)?.label ?? aiSettings?.provider ?? "AI";
 
   async function enrich() {
     setBusy(true);
     try {
       const res = await api.enrich(conceptId);
       setDetail(res.detail);
-      onToast(res.source.startsWith("openai:") ? "Reading note updated" : "Attached a local reading note");
+      await onEnriched();
+      onToast(
+        res.source === "local-fallback" || res.source === "demo-fallback"
+          ? "Attached local study card (turn on AI in Settings for live synthesis)"
+          : `Enriched with ${res.source}`,
+      );
+    } catch (err) {
+      onToast(err instanceof Error ? err.message : "AI enrichment failed");
     } finally {
       setBusy(false);
     }
@@ -114,9 +129,36 @@ export function NoteView({ conceptId, onOpenName, onToast }: Props) {
   });
   flushList();
 
+  const summarizeLabel = busy
+    ? aiSettings?.active_ready
+      ? `Summarizing…`
+      : "Writing…"
+    : aiSettings?.active_ready
+      ? detail.concept.ai_enriched
+        ? `Refresh`
+        : `Summarize`
+      : detail.concept.ai_enriched
+        ? "Refresh"
+        : "Summarize";
+
   return (
     <article className="markdown-preview">
-      <h1 className="inline-title">{detail.concept.name}</h1>
+      <div className="note-title-row">
+        <h1 className="inline-title">{detail.concept.name}</h1>
+        <button
+          type="button"
+          className="mod-cta note-summarize"
+          disabled={busy}
+          title={
+            aiSettings?.active_ready
+              ? `Summarize with ${activeProvLabel}`
+              : "Add a local reading note"
+          }
+          onClick={() => void enrich()}
+        >
+          {summarizeLabel}
+        </button>
+      </div>
       <div className="metadata-container">
         <div className="metadata-row">
           <div className="metadata-key">rarity</div>
@@ -132,11 +174,6 @@ export function NoteView({ conceptId, onOpenName, onToast }: Props) {
         </div>
       </div>
       {blocks}
-      <p>
-        <button type="button" className="mod-cta" disabled={busy} onClick={() => void enrich()}>
-          {busy ? "Writing…" : detail.concept.ai_enriched ? "Refresh reading note" : "Add reading note"}
-        </button>
-      </p>
     </article>
   );
 }

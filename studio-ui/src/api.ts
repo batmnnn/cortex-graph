@@ -1,11 +1,16 @@
 import { sampleStore } from "./sampleStore";
 import type {
+  AiSettings,
+  AiTestResponse,
+  CaptureAppsState,
   CaptureRequest,
   CaptureResponse,
   ConceptDetail,
   EnrichResponse,
   GraphSnapshot,
   PrivacyState,
+  SessionSnapshot,
+  UpdateAiSettingsRequest,
   VaultNote,
 } from "./types";
 
@@ -61,6 +66,18 @@ export const api = {
   deleteConcept: (id: number) =>
     liveOrSample<{ ok: boolean }>(`/api/concepts/${id}`, { method: "DELETE" }, () => sampleStore.deleteConcept(id)),
 
+  upsertLink: (source_id: number, target_id: number, relation = "related") =>
+    liveOrSample<GraphSnapshot>(
+      "/api/links",
+      { method: "POST", body: JSON.stringify({ source_id, target_id, relation }) },
+      () => sampleStore.upsertLink(source_id, target_id, relation),
+    ),
+
+  deleteLink: (source_id: number, target_id: number) =>
+    liveOrSample<GraphSnapshot>(`/api/links/${source_id}/${target_id}`, { method: "DELETE" }, () =>
+      sampleStore.deleteLink(source_id, target_id),
+    ),
+
   capture: (body: CaptureRequest) =>
     liveOrSample<CaptureResponse>("/api/capture", { method: "POST", body: JSON.stringify(body) }, () =>
       sampleStore.capture(body),
@@ -82,6 +99,34 @@ export const api = {
     liveOrSample<string[]>(`/api/privacy/${encodeURIComponent(pattern)}`, { method: "DELETE" }, () =>
       sampleStore.removePrivacyRule(pattern),
     ),
+
+  captureApps: () => liveOrSample<CaptureAppsState>("/api/apps", undefined, () => sampleStore.captureApps()),
+
+  updateCaptureApps: (body: { capture_mode?: "allowlist" | "all"; allowed_apps?: string[] }) =>
+    liveOrSample<CaptureAppsState>("/api/apps", { method: "PUT", body: JSON.stringify(body) }, () =>
+      sampleStore.updateCaptureApps(body),
+    ),
+
+  aiSettings: () => liveOrSample<AiSettings>("/api/ai/settings", undefined, () => sampleStore.aiSettings()),
+
+  updateAiSettings: (body: UpdateAiSettingsRequest) =>
+    liveOrSample<AiSettings>("/api/ai/settings", { method: "PUT", body: JSON.stringify(body) }, () =>
+      sampleStore.updateAiSettings(body),
+    ),
+
+  testAiSettings: () =>
+    liveOrSample<AiTestResponse>("/api/ai/test", { method: "POST" }, () => sampleStore.testAiSettings()),
+
+  aiModels: () =>
+    liveOrSample<string[]>("/api/ai/models", undefined, () => sampleStore.aiModels()),
+
+  session: () => liveOrSample<SessionSnapshot>("/api/session", undefined, () => sampleStore.session()),
+
+  startSession: () =>
+    liveOrSample<SessionSnapshot>("/api/session/start", { method: "POST" }, () => sampleStore.startSession()),
+
+  stopSession: () =>
+    liveOrSample<SessionSnapshot>("/api/session/stop", { method: "POST" }, () => sampleStore.stopSession()),
 
   resetDemo: () => liveOrSample<GraphSnapshot>("/api/demo/reset", { method: "POST" }, () => sampleStore.reset()),
 };

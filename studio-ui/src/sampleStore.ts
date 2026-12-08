@@ -1,4 +1,5 @@
 import type {
+  CaptureAppsState,
   CaptureRequest,
   CaptureResponse,
   Concept,
@@ -7,6 +8,7 @@ import type {
   EnrichResponse,
   ExtractedTerm,
   GraphSnapshot,
+  InstalledApp,
   PrivacyState,
   ReadingLink,
   Sighting,
@@ -36,19 +38,175 @@ const STOPWORDS = new Set([
   "use", "used", "using", "usually", "very", "want", "was", "way", "we", "well", "were",
   "what", "when", "where", "whether", "which", "while", "who", "whom", "whose", "why", "will",
   "with", "within", "without", "work", "working", "would", "year", "years", "yes", "yet", "you",
-  "your", "click", "page", "file", "edit", "view", "help", "window", "open", "close", "save",
-  "read", "write", "text", "note", "notes", "code", "data", "system", "model", "example",
-  "section", "paper", "article", "chapter", "figure", "table", "results", "method", "approach",
-  "problem", "solution", "based", "simple", "different", "important", "large", "small", "high",
-  "low", "fast", "slow", "better", "best", "first", "second", "third", "http", "https", "www",
-  "uses", "avoid", "avoids", "reduce", "reduces", "improve", "improves", "check", "checks",
-  "preserve", "preserves", "track", "tracks", "split", "splits", "divide", "divides", "writes",
-  "writing", "reading", "create", "creates", "keeps", "store", "stores", "runs", "running",
-  "call", "calls", "send", "sends", "shows", "build", "builds", "helps", "allow", "allows",
-  "enable", "enables", "provide", "provides", "require", "requires", "contain", "contains",
-  "include", "includes", "support", "supports", "mean", "means", "instead", "full", "faster",
-  "each", "before", "after", "during", "through", "without", "within", "multiple",
+  "your", "click", "page", "pages", "file", "files", "edit", "view", "help", "window", "windows",
+  "open", "close", "save", "copy", "paste", "search", "menu", "settings", "preferences", "tab",
+  "tabs", "home", "button", "link", "links", "read", "reads", "write", "text", "note", "notes",
+  "code", "data", "system", "model", "models", "example", "examples", "section", "paper",
+  "article", "chapter", "figure", "table", "results", "method", "methods", "approach", "problem",
+  "solution", "based", "simple", "different", "important", "large", "small", "high", "low",
+  "fast", "slow", "better", "best", "second", "third", "http", "https", "www", "com", "org",
+  "html", "json", "true", "false", "null", "localhost", "account", "accounts", "accessibility",
+  "privacy", "security", "password", "passwords", "wallet", "apple", "siri", "intelligence",
+  "control", "center", "desktop", "dock", "notification", "notifications", "general",
+  "appearance", "display", "sound", "battery", "wifi", "bluetooth", "sharing", "user", "users",
+  "group", "groups", "profile", "login", "logout", "signin", "signup", "email", "phone",
+  "message", "messages", "channel", "channels", "thread", "threads", "reply", "inbox", "unread",
+  "draft", "sent", "delete", "remove", "cancel", "confirm", "submit", "continue", "previous",
+  "loading", "update", "updates", "upgrade", "download", "downloads", "upload", "install",
+  "installed", "version", "terms", "policy", "cookie", "cookies", "subscribe", "follow", "share",
+  "comment", "comments", "post", "posts", "feed", "explore", "trending", "bookmark", "bookmarks",
+  "history", "extension", "extensions", "screen", "finder", "sidebar", "toolbar", "status",
+  "error", "warning", "info", "debug", "default", "custom", "auto", "manual", "enabled",
+  "disabled", "active", "inactive", "online", "offline", "public", "private", "local", "remote",
+  "personal", "workspace", "project", "projects", "folder", "folders", "document", "documents",
+  "untitled", "touch", "id", "app", "apps", "name", "title", "value", "type", "item", "items",
+  "list", "mode", "state", "level", "size", "count", "total", "number", "numbers", "change",
+  "changes", "start", "stop", "pause", "resume", "reset", "clear", "refresh", "reload", "filter",
+  "sort", "select", "selected", "focus", "focused", "press", "enter", "escape", "return",
+  "shift", "command", "option", "leader", "follower", "team", "meeting", "standup", "slides",
+  "review", "design", "discussions", "question", "answer", "chat", "summary", "reading",
+  "materials", "connected", "concepts", "sightings", "recent", "outgoing", "mentions", "linked",
+  "vault", "graph", "cortex", "obsidian", "brave", "chrome", "safari", "cursor", "slack",
+  "whatsapp", "zoom", "notion", "github", "google", "youtube", "twitter", "reddit", "arxiv",
+  "wikipedia", "linkedin", "instagram", "facebook", "tiktok", "discord", "telegram", "spotify",
+  "netflix", "gmail", "outlook", "figma", "linear", "jira", "vercel", "dropbox", "iphone",
+  "ipad", "macbook", "icloud", "macos", "imessage", "facetime", "usage", "percent", "bytes",
+  "megabytes", "gigabytes", "startup", "startups", "founder", "founders", "company", "companies",
+  "hiring", "career", "careers", "job", "jobs", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday",
+  "january", "february", "march", "april", "june", "july", "august", "september", "october",
+  "november", "december", "yesterday", "tomorrow", "morning", "evening", "minute", "minutes",
+  "hour", "hours", "seconds", "day", "days", "week", "weeks", "month", "months", "uses", "avoid",
+  "avoids", "reduce", "reduces", "reducing", "improve", "improves", "improving", "check",
+  "checks", "checking", "preserve", "preserves", "preserving", "track", "tracks", "tracking",
+  "split", "splits", "splitting", "divide", "divides", "dividing", "writes", "writing", "create",
+  "creates", "creating", "keeps", "keeping", "store", "stores", "storing", "runs", "running",
+  "call", "calls", "calling", "send", "sends", "sending", "shows", "showing", "build", "builds",
+  "building", "helps", "helping", "allow", "allows", "allowing", "enable", "enables", "enabling",
+  "provide", "provides", "providing", "require", "requires", "requiring", "contain", "contains",
+  "containing", "include", "includes", "including", "support", "supports", "supporting", "mean",
+  "means", "instead", "full", "faster", "multiple", "replicate", "replicates", "replicating",
+  "commit", "commits", "committing", "verify", "verifies", "verifying", "compute", "computes",
+  "computing", "process", "processes", "processing", "handle", "handles", "handling", "manage",
+  "manages", "managing", "updating", "fetch", "fetches", "render", "renders", "connect",
+  "connects", "appear", "appears", "appeared", "capture", "captures", "captured", "capturing",
+  "watch", "watches", "watching", "monitor", "monitors", "monitoring", "describe", "describes",
+  "explain", "explains", "compare", "compares", "ensure", "ensures", "prevent", "prevents",
+  "detect", "detects", "perform", "performs", "achieve", "achieves", "obtain", "obtains",
+  "apply", "applies", "define", "defines", "represent", "represents", "generate", "generates",
+  "produce", "produces", "returns", "pass", "passes", "passed", "receive", "receives", "accept",
+  "accepts", "wait", "waits", "block", "blocks", "blocked", "drop", "drops", "dropped", "match",
+  "matches", "matched", "found", "missing", "available", "possible", "necessary", "common",
+  "standard", "current", "existing", "original", "entire", "single", "various", "certain",
+  "specific", "particular", "similar", "separate", "actual", "final", "initial", "direct",
+  "directly", "automatically", "manually", "quickly", "easily", "simply", "completely",
+  "actually", "probably", "especially", "typically", "generally", "normally", "properly",
+  "cleanly", "correctly", "moving", "finishing", "quick", "modified", "tiling", "score", "term",
+  "training", "quadratic",
 ]);
+
+const KNOWN_TECH_ACRONYMS = new Set([
+  "CRDT", "SRAM", "HBM", "DRAM", "CUDA", "SIMD", "LLVM", "WASM", "GRPC", "MQTT", "ACID",
+  "MVCC", "WAL", "RAFT", "BPE", "RLHF", "DPO", "GRPO", "LORA", "QLORA", "MOE", "GQA", "MQA",
+  "ROPE", "FP8", "FP16", "BF16", "INT4", "INT8", "AVX2", "AVX512", "NVME", "RDMA", "EBPF",
+  "LSM", "RAG", "LLM", "NLP", "CNN", "RNN", "GAN", "VAE", "SGD", "SVD", "FFT", "DFT", "BFS",
+  "DFS", "DAG", "BST", "LRU", "LFU", "FIFO", "LIFO", "TCP", "UDP", "DNS", "TLS", "SSL", "SSH",
+  "JWT", "HTTP3", "NUMA", "POSIX", "PCIE", "ZKP", "SNARK", "STARK", "BM25", "HNSW", "FAISS",
+  "TPU", "FPGA", "ASIC", "ONNX", "VLLM", "MLX", "SSA", "AST", "JIT", "OTEL", "QPU", "QAOA",
+  "VQE", "QEC", "MPC", "FHE", "TEE", "SGX", "BFT", "PBFT", "DHT", "BGP", "QUIC", "SCTP",
+  "RPC", "IPC", "DMA", "MMU", "TLB", "ECC", "AES", "RSA", "HMAC", "ECDSA", "ED25519",
+  "SCRYPT", "ARGON2", "SQL", "ROCM", "TRITON", "MHA", "MLA", "SSM", "MCTS",
+]);
+
+const PHRASE_TECH_PREFIXES = new Set([
+  "KV", "KL", "L1", "L2", "L3", "IO", "OS", "DB", "GC", "QP", "LP", "EM", "Z3", "OT", "RL",
+]);
+
+const NON_TECH_HYPHENS = new Set([
+  "sign-in", "sign-up", "log-in", "log-out", "up-to-date", "real-time", "built-in",
+  "follow-up", "step-by-step", "end-to-end", "non-stop", "well-known", "high-level",
+  "low-level", "long-term", "short-term", "open-source", "read-only", "drop-down",
+  "pop-up", "check-in", "plug-in", "add-on", "set-up", "auto-save", "re-run",
+  "co-occurred", "plain-english", "ai-related", "cortex-graph", "local-first",
+  "full-time", "part-time", "self-hosted", "hands-on", "one-click", "two-word",
+  "non-empty", "in-memory", "on-disk", "out-of-the-box", "day-to-day", "peer-to-peer",
+  "real-world", "ml-driven", "ai-driven", "data-driven", "spin-offs", "trade-offs",
+  "start-ups", "co-founder", "cross-functional", "state-of-the-art", "large-scale",
+  "high-value", "low-frequency", "user-editable", "self-contained",
+]);
+
+const DOMAIN_WORDS = new Set([
+  "attention", "transformer", "transformers", "speculative", "decoding", "sampling", "rejection",
+  "quantization", "distillation", "backpropagation", "gradient", "gradients", "tensor", "tensors",
+  "matrix", "matrices", "multiplication", "arithmetic", "intensity", "embedding", "embeddings",
+  "tokenizer", "tokenization", "logits", "softmax", "layernorm", "rmsnorm", "rotary",
+  "positional", "pruning", "lora", "qlora", "inference", "prefill", "allreduce",
+  "microbatch", "autograd", "perplexity", "divergence", "entropy", "diffusion", "denoising",
+  "latent", "autoencoder", "contrastive", "retrieval", "reranking", "hnsw", "faiss", "bm25",
+  "bellman", "variational", "bayesian", "markov", "gibbs", "stochastic", "regularization",
+  "convolution", "convolutional", "recurrent", "autoregressive", "kv", "flashattention",
+  "pagedattention", "rope", "moe", "gqa", "mqa", "rlhf", "dpo", "grpo", "prompt", "injection",
+  "jailbreak", "interpretability", "explainability", "alignment", "reinforcement", "finetuning",
+  "subroutine", "subroutines", "combinatorial", "classical", "optimization", "quantum", "qubit",
+  "qubits", "circuit", "circuits", "compilation", "compiler", "bytecode", "jit", "ssa", "ast",
+  "parser", "lexer", "neurips", "icml", "iclr",
+  "bandwidth", "bottleneck", "bottlenecks", "latency", "throughput", "memory", "virtual",
+  "paging", "cache", "caching", "eviction", "consensus", "quorum", "raft", "paxos", "byzantine",
+  "linearizability", "serializability", "vector", "clock", "clocks", "lamport", "merkle",
+  "bloom", "hashing", "sharding", "partition", "partitions", "replication", "recovery", "crash",
+  "durability", "compaction", "checkpoint", "checkpointing", "wal", "btree", "lsm", "indexing",
+  "planner", "optimizer", "sqlite", "postgres", "postgresql", "mvcc", "acid", "isolation",
+  "snapshot", "idempotency", "idempotent", "causal", "gossip", "crdt", "crdts", "backpressure",
+  "deadlock", "livelock", "starvation", "mutex", "semaphore", "concurrency", "parallelism",
+  "coroutine", "coroutines", "atomic", "atomics", "lockfree", "waitfree", "kernel", "syscall",
+  "syscalls", "socket", "sockets", "scheduler", "allocator", "arena", "slab", "jemalloc",
+  "ebpf", "mmap", "rdma", "nvme", "simd", "vectorization", "pipelining", "prefetching",
+  "speculation", "microarchitecture", "warp", "cuda", "triton", "sram", "hbm", "dram", "tpu",
+  "fpga", "asic", "webgpu", "wasm", "webassembly", "llvm", "runtime", "telemetry",
+  "observability", "flamegraph", "profiler", "hypervisor", "unikernel", "microkernel",
+  "kubernetes", "grpc", "protobuf", "graphql", "appendentries", "log",
+  "cryptography", "cipher", "elliptic", "homomorphic", "zkp", "snark", "stark",
+  "eigenvalue", "eigenvalues", "eigenvector", "manifold", "convex", "convexity", "jacobian",
+  "hessian", "fourier", "laplacian", "spectral", "topology", "heuristic", "heuristics",
+  "amortized", "asymptotic", "isomorphism", "homomorphism", "polymorphism", "automata",
+  "polynomial", "sublinear", "bilinear", "dijkstra", "topological", "acyclic",
+  "combinatorics", "probabilistic", "deterministic", "monte", "carlo", "simplex", "duality",
+  "lagrangian", "differential", "integral", "sparse", "dense", "compression", "codec",
+  "encoding", "serialization", "deserialization", "memoization", "pytorch", "tensorflow",
+  "mapreduce", "tensorrt", "treesitter", "vllm",
+]);
+
+const COMPOUND_MODIFIERS = new Set([
+  "network", "distributed", "concurrent", "parallel", "asynchronous", "synchronous",
+  "federated", "consistent", "hierarchical", "relational", "columnar", "inverted",
+  "semantic", "syntactic", "symbolic", "numerical", "adversarial", "generative",
+  "discriminative", "multimodal", "unsupervised", "supervised", "transfer", "dynamic",
+  "static", "linear", "nonlinear", "binary", "logical", "physical", "eventual", "strong",
+  "weak", "strict", "soft", "hard", "sparse", "dense", "local", "non-blocking",
+  "zero-copy", "lock-free", "wait-free", "write-ahead", "warp-level", "kv-cache",
+  "multi-head", "self-attention", "cross-attention", "log-structured", "copy-on-write",
+  "memory-mapped", "cache-oblivious", "half-precision", "mixed-precision", "low-rank",
+  "state-space", "zero-knowledge", "byzantine-fault", "foundation",
+]);
+
+const DOMAIN_SUFFIXES = [
+  "izability", "morphism", "chastic", "nomial", "cyclic", "hedral", "bolic", "tropic",
+];
+
+const CAMEL_TECH_ROOTS = [
+  "attention", "cache", "graph", "sql", "torch", "tensor", "gpu", "cpu", "norm", "grad",
+  "vec", "tree", "hash", "lock", "sync", "alloc", "mem", "page", "log", "raft", "paxos",
+  "codec", "parse", "lex", "jit", "wasm", "cuda", "triton", "kernel", "socket", "rpc",
+  "proto", "byte", "bit", "quant", "embed", "token", "infer", "decode", "sample", "reduce",
+  "map", "spark", "flink", "kafka", "redis", "mongo", "sqlite", "postgres", "entries",
+  "prompt", "guard", "llm", "net", "former", "bert", "gpt", "llama", "mlx", "onnx",
+];
+
+const FILE_EXTENSIONS = [
+  ".rs", ".ts", ".tsx", ".js", ".jsx", ".py", ".md", ".json", ".toml", ".yaml", ".yml",
+  ".html", ".css", ".scss", ".sqlite", ".db", ".sql", ".sh", ".zsh", ".txt", ".log",
+  ".png", ".jpg", ".jpeg", ".gif", ".svg", ".pdf", ".dmg", ".app", ".exe", ".zip", ".tar",
+  ".gz", ".lock", ".env", ".com", ".org", ".net", ".io", ".ai", ".dev", ".bot", ".gov", ".edu",
+];
 
 function slugify(name: string): string {
   return name
@@ -57,21 +215,88 @@ function slugify(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+function isRandomId(raw: string, low: string): boolean {
+  const hasDigit = /[0-9]/.test(raw);
+  const hasUpper = /[A-Z]/.test(raw);
+  const hasLower = /[a-z]/.test(raw);
+  if (hasDigit && hasUpper && hasLower && !raw.includes("-")) return true;
+  let transitions = 0;
+  let prev: boolean | null = null;
+  for (const ch of raw.replace(/[^a-zA-Z]/g, "")) {
+    const up = ch >= "A" && ch <= "Z";
+    if (prev !== null && prev !== up) transitions += 1;
+    prev = up;
+  }
+  if (transitions >= 4) return true;
+  if (hasUpper && hasLower && low.length >= 6 && !raw.includes("-") && !/[aeiouy]/.test(low)) return true;
+  return false;
+}
+
+function isJunkToken(raw: string, low: string): boolean {
+  if (!low) return true;
+  if (low.startsWith("http") || low.startsWith("www.") || low.includes("://")) return true;
+  if (FILE_EXTENSIONS.some((ext) => low.endsWith(ext))) return true;
+  const alpha = (raw.match(/[a-zA-Z]/g) ?? []).length;
+  const digits = (raw.match(/[0-9]/g) ?? []).length;
+  if (alpha < 2 || digits > alpha) return true;
+  if (raw.length >= 7 && digits >= 2 && /^[0-9a-fA-F-]+$/.test(raw)) return true;
+  if (isRandomId(raw, low)) return true;
+  if (raw.includes(".") || raw.includes("_")) return true;
+  return false;
+}
+
+const TECH_HYPHEN_COMPOUNDS = new Set([
+  "write-ahead", "lock-free", "wait-free", "zero-copy", "copy-on-write", "log-structured",
+  "cache-oblivious", "memory-mapped", "self-attention", "cross-attention", "multi-head",
+  "warp-level", "kv-cache", "fine-tuning", "ring-allreduce", "read-repair", "bit-packing",
+  "half-precision", "mixed-precision", "low-rank", "cross-entropy", "state-space",
+  "zero-knowledge", "byzantine-fault", "event-sourcing", "thread-safe", "numa-aware",
+  "prompt-injection", "chain-of-thought", "zero-shot", "few-shot", "in-context",
+]);
+
+function isCamelCase(raw: string): boolean {
+  return /[a-z]/.test(raw) && /[A-Z]/.test(raw.slice(1));
+}
+
+function isKnownAcronym(raw: string): boolean {
+  return raw.length >= 3 && raw.length <= 7 && /^[A-Z0-9]+$/.test(raw) && KNOWN_TECH_ACRONYMS.has(raw);
+}
+
 function isTechnicalToken(raw: string): boolean {
-  const internalUpper = /[a-z]/.test(raw) && /[A-Z]/.test(raw.slice(1));
-  const acronym = raw.length >= 2 && raw.length <= 6 && /^[A-Z0-9]+$/.test(raw) && /[A-Z]/.test(raw);
-  const hyphen = raw.includes("-") && raw.length >= 5;
-  return internalUpper || acronym || hyphen;
+  const low = raw.toLowerCase();
+  const camel = isCamelCase(raw) && (DOMAIN_WORDS.has(low) || CAMEL_TECH_ROOTS.some((r) => low.includes(r)));
+  const acronym = isKnownAcronym(raw);
+  const hyphen =
+    raw.includes("-") &&
+    raw.length >= 6 &&
+    !raw.startsWith("-") &&
+    !raw.endsWith("-") &&
+    !NON_TECH_HYPHENS.has(low) &&
+    raw.split("-").every(Boolean) &&
+    (TECH_HYPHEN_COMPOUNDS.has(low) || low.split("-").some((p) => DOMAIN_WORDS.has(p)));
+  return camel || acronym || hyphen;
+}
+
+function isDomainWord(low: string): boolean {
+  if (DOMAIN_WORDS.has(low)) return true;
+  if (low.length >= 9 && DOMAIN_SUFFIXES.some((s) => low.endsWith(s))) return true;
+  if (low.includes("-") && !NON_TECH_HYPHENS.has(low)) {
+    return TECH_HYPHEN_COMPOUNDS.has(low) || low.split("-").some((p) => DOMAIN_WORDS.has(p));
+  }
+  return false;
 }
 
 function titleCase(phrase: string): string {
   return phrase
     .split(/\s+/)
     .map((w) => {
-      if (/[A-Z]/.test(w) && isTechnicalToken(w)) return w;
+      if (PHRASE_TECH_PREFIXES.has(w) || isKnownAcronym(w) || (isCamelCase(w) && isTechnicalToken(w))) return w;
       return w
         .split("-")
-        .map((p) => (p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : ""))
+        .map((p) => {
+          if (PHRASE_TECH_PREFIXES.has(p) || isKnownAcronym(p)) return p;
+          return p ? p.charAt(0).toUpperCase() + p.slice(1).toLowerCase() : "";
+        })
         .join("-");
     })
     .join(" ");
@@ -86,50 +311,85 @@ function truncateWords(text: string, maxChars: number): string {
 }
 
 function extractRareTerms(text: string, maxTerms = 6): { total: number; stopwords: number; terms: ExtractedTerm[] } {
-  const rawTokens = text
-    .split(/[\s,;:\(\)\[\]\{\}"\/\\|]+/)
-    .map((t) => t.replace(/^[^a-zA-Z0-9-]+|[^a-zA-Z0-9-]+$/g, "").replace(/\.+$/, ""))
-    .filter(Boolean);
-
+  let total = 0;
   let stopwords = 0;
-  const counts = new Map<string, { display: string; occ: number; tech: boolean }>();
-  const stream: Array<{ low: string; raw: string; tech: boolean }> = [];
+  const counts = new Map<string, { display: string; occ: number; tech: boolean; domainHits: number }>();
+  const stream: Array<{ low: string; raw: string; tech: boolean; domain: boolean; modifier: boolean; prefixOnly: boolean } | null> = [];
 
-  for (const raw of rawTokens) {
-    const low = raw.toLowerCase();
-    const tech = isTechnicalToken(raw);
-    if (!tech && (STOPWORDS.has(low) || low.length < 3 || /^\d+$/.test(low))) {
-      stopwords += 1;
-      stream.push({ low: "", raw: "", tech: false });
-      continue;
-    }
-    stream.push({ low, raw, tech });
-    if (tech || low.length >= 7) {
-      const prev = counts.get(low);
-      counts.set(low, { display: prev?.display ?? titleCase(raw), occ: (prev?.occ ?? 0) + 1, tech });
+  for (const segment of text.split(/[\n\r,;:\(\)\[\]\{\}"\/\\|!?&—–•·→]+/)) {
+    if (stream.length && stream[stream.length - 1] !== null) stream.push(null);
+    for (const piece of segment.split(/\s+/)) {
+      const endsSentence = piece.endsWith(".");
+      const raw = piece.replace(/^[^a-zA-Z0-9._-]+|[^a-zA-Z0-9._-]+$/g, "").replace(/\.+$/, "");
+      if (!raw) {
+        if (endsSentence) stream.push(null);
+        continue;
+      }
+      total += 1;
+      const low = raw.toLowerCase();
+      const prefixTech = PHRASE_TECH_PREFIXES.has(raw);
+      if (!prefixTech && isJunkToken(raw, low)) {
+        stopwords += 1;
+        stream.push(null);
+        continue;
+      }
+      if (!prefixTech && STOPWORDS.has(low)) {
+        stopwords += 1;
+        stream.push(null);
+        continue;
+      }
+      const tech = isTechnicalToken(raw);
+      const domain = isDomainWord(low);
+      const modifier = COMPOUND_MODIFIERS.has(low);
+      if (!tech && !prefixTech && !domain && !modifier && (low.length < 3 || /^\d+$/.test(low))) {
+        stopwords += 1;
+        stream.push(null);
+        continue;
+      }
+      stream.push({ low, raw, tech, domain, modifier, prefixOnly: prefixTech && !tech });
+      if (!prefixTech && (tech || (domain && low.length >= 9))) {
+        const prev = counts.get(low);
+        counts.set(low, {
+          display: prev?.display ?? titleCase(raw),
+          occ: (prev?.occ ?? 0) + 1,
+          tech: (prev?.tech ?? false) || tech,
+          domainHits: Math.max(prev?.domainHits ?? 0, domain ? 1 : 0),
+        });
+      }
+      if (endsSentence) stream.push(null);
     }
   }
 
   for (let i = 0; i < stream.length - 1; i += 1) {
     const a = stream[i];
     const b = stream[i + 1];
-    if (!a.low || !b.low || a.low === b.low) continue;
+    if (!a || !b || a.low === b.low || b.prefixOnly) continue;
+    const aValid = a.domain || a.tech || a.modifier || a.prefixOnly;
+    const bValid = b.domain || b.tech;
+    if (!aValid || !bValid) continue;
+    const hasTech = a.tech || b.tech || a.prefixOnly;
+    const domainHits = (a.domain ? 1 : 0) + (b.domain ? 1 : 0) + (!a.domain && a.modifier ? 1 : 0);
+    if (!hasTech && domainHits < 2) continue;
+
     const key = `${a.low} ${b.low}`;
     const prev = counts.get(key);
     counts.set(key, {
       display: prev?.display ?? titleCase(`${a.raw} ${b.raw}`),
       occ: (prev?.occ ?? 0) + 1,
-      tech: a.tech || b.tech,
+      tech: (prev?.tech ?? false) || hasTech,
+      domainHits: Math.max(prev?.domainHits ?? 0, Math.min(2, domainHits)),
     });
   }
 
   const scored: ExtractedTerm[] = [];
   for (const [key, item] of counts.entries()) {
+    if (!item.tech && item.domainHits === 0) continue;
     const isBigram = key.includes(" ");
-    const lenScore = Math.max(0, Math.min(0.3, (key.length - 4) / 14));
+    const lenScore = Math.max(0, Math.min(0.2, (key.length - 5) / 18));
+    const domainBonus = item.domainHits === 0 ? 0 : item.domainHits === 1 ? 0.2 : 0.28;
     const rarity = Math.min(
       0.99,
-      0.3 + lenScore + (isBigram ? 0.24 : 0) + (item.tech ? 0.22 : 0) + Math.min(0.2, Math.log1p(item.occ) * 0.14),
+      0.22 + lenScore + (isBigram ? 0.14 : 0) + (item.tech ? 0.26 : 0) + domainBonus + Math.min(0.14, Math.log1p(item.occ) * 0.1),
     );
     if (rarity < 0.62) continue;
     const slug = slugify(item.display);
@@ -147,12 +407,17 @@ function extractRareTerms(text: string, maxTerms = 6): { total: number; stopword
   const deduped: ExtractedTerm[] = [];
   for (const term of scored) {
     const low = term.name.toLowerCase();
-    const redundant = !low.includes(" ") && deduped.some((k) => k.name.toLowerCase().includes(low));
+    const stem = low.endsWith("s") ? low.slice(0, -1) : low;
+    const redundant = deduped.some((k) => {
+      const klow = k.name.toLowerCase();
+      const kstem = klow.endsWith("s") ? klow.slice(0, -1) : klow;
+      return stem === kstem || (!low.includes(" ") && klow.includes(low));
+    });
     if (!redundant) deduped.push(term);
     if (deduped.length >= maxTerms) break;
   }
 
-  return { total: rawTokens.length, stopwords, terms: deduped };
+  return { total, stopwords, terms: deduped };
 }
 
 function renderMarkdown(
@@ -201,6 +466,26 @@ class SampleStore {
   private sightings: Sighting[] = [];
   private readingLinks: ReadingLink[] = [];
   private blockedRules: string[] = [];
+  private captureMode: "allowlist" | "all" = "allowlist";
+  private demoInstalledApps: Array<{ name: string; path: string }> = [
+    { name: "Arc", path: "/Applications/Arc.app" },
+    { name: "Brave Browser", path: "/Applications/Brave Browser.app" },
+    { name: "Cursor", path: "/Applications/Cursor.app" },
+    { name: "Google Chrome", path: "/Applications/Google Chrome.app" },
+    { name: "Messages", path: "/System/Applications/Messages.app" },
+    { name: "Notes", path: "/System/Applications/Notes.app" },
+    { name: "Notion", path: "/Applications/Notion.app" },
+    { name: "Obsidian", path: "/Applications/Obsidian.app" },
+    { name: "Photos", path: "/System/Applications/Photos.app" },
+    { name: "Preview", path: "/System/Applications/Preview.app" },
+    { name: "Safari", path: "/System/Applications/Safari.app" },
+    { name: "Slack", path: "/Applications/Slack.app" },
+    { name: "Spotify", path: "/Applications/Spotify.app" },
+    { name: "Terminal", path: "/System/Applications/Utilities/Terminal.app" },
+    { name: "Visual Studio Code", path: "/Applications/Visual Studio Code.app" },
+    { name: "WhatsApp", path: "/Applications/WhatsApp.app" },
+  ];
+  private allowedApps: string[] = [];
 
   constructor() {
     this.reset();
@@ -214,14 +499,25 @@ class SampleStore {
     this.links = [];
     this.sightings = [];
     this.readingLinks = [];
+    this.captureMode = "allowlist";
+    this.allowedApps = ["Arc", "Brave Browser", "Cursor", "Preview", "Safari", "Terminal", "Visual Studio Code"];
     this.blockedRules = [
       "1password",
+      "activity monitor",
       "bitwarden",
-      "keychain",
-      "messages",
-      "private browsing",
+      "control center",
+      "cortex -",
+      "cortex —",
       "incognito",
+      "keychain",
+      "localhost:14780",
+      "127.0.0.1:14780",
+      "messages",
+      "passwords",
+      "private browsing",
       "signal",
+      "system preferences",
+      "system settings",
       "whatsapp",
       ".env",
     ].sort();
@@ -427,6 +723,41 @@ class SampleStore {
     return { ok: true };
   }
 
+  upsertLink(sourceId: number, targetId: number, relation = "related"): GraphSnapshot {
+    if (sourceId !== targetId) {
+      const [a, b] = sourceId < targetId ? [sourceId, targetId] : [targetId, sourceId];
+      const rel = relation.trim() || "related";
+      const existing = this.links.find((l) => l.source_id === a && l.target_id === b);
+      if (existing) {
+        existing.relation = rel;
+      } else {
+        this.links.push({ source_id: a, target_id: b, relation: rel, weight: 1 });
+      }
+    }
+    return this.graph();
+  }
+
+  deleteLink(sourceId: number, targetId: number): GraphSnapshot {
+    const [a, b] = sourceId < targetId ? [sourceId, targetId] : [targetId, sourceId];
+    this.links = this.links.filter((l) => !(l.source_id === a && l.target_id === b));
+    return this.graph();
+  }
+
+  private isAppAllowed(appName: string): boolean {
+    if (this.captureMode !== "allowlist") return true;
+    const aliases = (name: string): string[] => {
+      const low = name.trim().toLowerCase();
+      if (low === "visual studio code" || low === "vs code" || low === "code") {
+        return ["visual studio code", "vs code", "code"];
+      }
+      if (low === "iterm" || low === "iterm2") return ["iterm", "iterm2"];
+      if (low === "zen" || low === "zen browser") return ["zen", "zen browser"];
+      return [low];
+    };
+    const incoming = aliases(appName);
+    return this.allowedApps.some((a) => aliases(a).some((x) => incoming.includes(x)));
+  }
+
   capture(req: CaptureRequest): CaptureResponse {
     const combined = `${req.app_name} ${req.window_title}`.toLowerCase();
     const matched = this.blockedRules.find((r) => r.trim() && combined.includes(r.toLowerCase()));
@@ -434,6 +765,17 @@ class SampleStore {
       return {
         blocked: true,
         blocked_rule: matched,
+        total_tokens: 0,
+        stopwords_removed: 0,
+        extracted_terms: [],
+        saved_concepts: [],
+        links_created: 0,
+      };
+    }
+    if (!this.isAppAllowed(req.app_name)) {
+      return {
+        blocked: true,
+        blocked_rule: `app not enabled: ${req.app_name}`,
         total_tokens: 0,
         stopwords_removed: 0,
         extracted_terms: [],
@@ -554,6 +896,167 @@ class SampleStore {
     const clean = pattern.trim().toLowerCase();
     this.blockedRules = this.blockedRules.filter((r) => r !== clean);
     return [...this.blockedRules];
+  }
+
+  captureApps(): CaptureAppsState {
+    const allowedSet = new Set(this.allowedApps.map((a) => a.toLowerCase()));
+    const seen = new Set<string>();
+    const installed_apps: InstalledApp[] = this.demoInstalledApps.map((a) => {
+      seen.add(a.name.toLowerCase());
+      return { name: a.name, path: a.path, enabled: allowedSet.has(a.name.toLowerCase()) };
+    });
+    for (const custom of this.allowedApps) {
+      if (!seen.has(custom.toLowerCase())) {
+        installed_apps.push({ name: custom, path: "Custom", enabled: true });
+      }
+    }
+    installed_apps.sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+    return {
+      capture_mode: this.captureMode,
+      installed_apps,
+      allowed_apps: [...this.allowedApps],
+    };
+  }
+
+  updateCaptureApps(body: { capture_mode?: "allowlist" | "all"; allowed_apps?: string[] }): CaptureAppsState {
+    if (body.capture_mode) {
+      this.captureMode = body.capture_mode === "allowlist" ? "allowlist" : "all";
+    }
+    if (body.allowed_apps) {
+      const seen = new Set<string>();
+      this.allowedApps = body.allowed_apps
+        .map((a) => a.trim())
+        .filter((a) => {
+          const low = a.toLowerCase();
+          if (!a || seen.has(low)) return false;
+          seen.add(low);
+          return true;
+        });
+    }
+    return this.captureApps();
+  }
+
+  private demoSessionActive = false;
+  private demoSessionStartedAt: number | null = null;
+  private demoSessionStoppedAt: number | null = null;
+
+  session(): import("./types").SessionSnapshot {
+    const now = Date.now();
+    const elapsed = this.demoSessionStartedAt
+      ? Math.max(
+          0,
+          Math.floor(((this.demoSessionActive ? now : this.demoSessionStoppedAt ?? now) - this.demoSessionStartedAt) / 1000),
+        )
+      : 0;
+    return {
+      active: this.demoSessionActive,
+      watcher_managed: false,
+      watcher_pid: null,
+      watcher_available: false,
+      watcher_error: null,
+      started_at: this.demoSessionStartedAt ? new Date(this.demoSessionStartedAt).toISOString() : null,
+      stopped_at: this.demoSessionStoppedAt ? new Date(this.demoSessionStoppedAt).toISOString() : null,
+      elapsed_seconds: elapsed,
+      captures_count: this.demoSessionActive ? 1 : 0,
+      concepts_count: this.demoSessionActive ? Math.min(3, this.concepts.length) : 0,
+      links_count: this.demoSessionActive ? 2 : 0,
+      blocked_count: 0,
+      last_app: this.demoSessionActive ? "Demo Mode" : null,
+      last_window: this.demoSessionActive ? "Simulated capture session" : null,
+      session_concepts: this.demoSessionActive
+        ? this.concepts.slice(0, 3).map((c) => ({ id: c.id, name: c.name, rarity_score: c.rarity_score }))
+        : [],
+      events: this.demoSessionStartedAt
+        ? [
+            {
+              id: 1,
+              timestamp: new Date(this.demoSessionStartedAt).toISOString(),
+              kind: this.demoSessionActive ? "started" : "stopped",
+              app_name: "Cortex",
+              window_title: this.demoSessionActive ? "Demo session started" : "Demo session stopped",
+              source_url: null,
+              concepts: [],
+              links_created: 0,
+              detail: "Run cortex-server locally for live macOS Accessibility capture",
+            },
+          ]
+        : [],
+    };
+  }
+
+  startSession(): import("./types").SessionSnapshot {
+    this.demoSessionActive = true;
+    this.demoSessionStartedAt = Date.now();
+    this.demoSessionStoppedAt = null;
+    return this.session();
+  }
+
+  stopSession(): import("./types").SessionSnapshot {
+    this.demoSessionActive = false;
+    this.demoSessionStoppedAt = Date.now();
+    return this.session();
+  }
+
+  private demoAiEnabled = false;
+  private demoAiProvider = "groq";
+  private demoAiKeys: Record<string, string> = {};
+  private demoAiModels: Record<string, string> = {
+    groq: "openai/gpt-oss-120b",
+    openrouter: "openai/gpt-4o-mini",
+    openai: "gpt-4o-mini",
+  };
+
+  aiSettings(): import("./types").AiSettings {
+    const defs = [
+      { id: "groq", label: "Groq", default_model: "openai/gpt-oss-120b", suggested_models: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b", "llama-3.3-70b-versatile"] },
+      { id: "openrouter", label: "OpenRouter", default_model: "openai/gpt-4o-mini", suggested_models: ["openai/gpt-4o-mini", "anthropic/claude-3.5-haiku", "google/gemini-2.0-flash-001"] },
+      { id: "openai", label: "OpenAI", default_model: "gpt-4o-mini", suggested_models: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"] },
+    ];
+    const providers = defs.map((d) => {
+      const k = this.demoAiKeys[d.id] || "";
+      return {
+        ...d,
+        has_key: k.length > 0,
+        key_preview: k.length > 8 ? `${k.slice(0, 4)}••••${k.slice(-4)}` : k ? "••••••••" : null,
+        from_env: false,
+        model: this.demoAiModels[d.id] || d.default_model,
+      };
+    });
+    const activeHasKey = Boolean(this.demoAiKeys[this.demoAiProvider]);
+    return {
+      enabled: this.demoAiEnabled,
+      provider: this.demoAiProvider,
+      active_ready: this.demoAiEnabled && activeHasKey,
+      providers,
+    };
+  }
+
+  updateAiSettings(body: import("./types").UpdateAiSettingsRequest): import("./types").AiSettings {
+    if (body.provider) this.demoAiProvider = body.provider;
+    if (typeof body.enabled === "boolean") this.demoAiEnabled = body.enabled;
+    if (body.model?.trim()) this.demoAiModels[this.demoAiProvider] = body.model.trim();
+    if (body.clear_key) {
+      delete this.demoAiKeys[this.demoAiProvider];
+    } else if (body.api_key?.trim()) {
+      this.demoAiKeys[this.demoAiProvider] = body.api_key.trim();
+    }
+    return this.aiSettings();
+  }
+
+  testAiSettings(): import("./types").AiTestResponse {
+    const hasKey = Boolean(this.demoAiKeys[this.demoAiProvider]);
+    return {
+      ok: hasKey,
+      provider: this.demoAiProvider,
+      model: this.demoAiModels[this.demoAiProvider] || "gpt-4o-mini",
+      latency_ms: 42,
+      message: hasKey ? "Demo mode: key saved locally (connect cortex-server for live calls)." : `No API key saved for ${this.demoAiProvider}.`,
+    };
+  }
+
+  aiModels(): string[] {
+    const p = this.aiSettings().providers.find((x) => x.id === this.demoAiProvider);
+    return p?.suggested_models ?? [];
   }
 }
 

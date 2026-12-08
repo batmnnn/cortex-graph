@@ -131,6 +131,15 @@ impl Database {
             CREATE TABLE IF NOT EXISTS blocked_rules (
                 pattern TEXT PRIMARY KEY
             );
+
+            CREATE TABLE IF NOT EXISTS allowed_apps (
+                app_name TEXT PRIMARY KEY
+            );
+
+            CREATE TABLE IF NOT EXISTS settings (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
             "#,
         )?;
 
@@ -228,6 +237,35 @@ impl Database {
         Ok(())
     }
 
+    pub fn upsert_link(&self, a: i64, b: i64, relation: &str) -> Result<()> {
+        if a == b {
+            return Ok(());
+        }
+        let (source_id, target_id) = if a < b { (a, b) } else { (b, a) };
+        let rel = if relation.trim().is_empty() {
+            "related"
+        } else {
+            relation.trim()
+        };
+        self.conn.execute(
+            "INSERT INTO links (source_id, target_id, relation, weight)
+             VALUES (?1, ?2, ?3, 1)
+             ON CONFLICT(source_id, target_id) DO UPDATE SET
+               relation = excluded.relation",
+            params![source_id, target_id, rel],
+        )?;
+        Ok(())
+    }
+
+    pub fn delete_link(&self, a: i64, b: i64) -> Result<bool> {
+        let (source_id, target_id) = if a < b { (a, b) } else { (b, a) };
+        let changed = self.conn.execute(
+            "DELETE FROM links WHERE source_id = ?1 AND target_id = ?2",
+            params![source_id, target_id],
+        )?;
+        Ok(changed > 0)
+    }
+
     pub fn save_enrichment(
         &self,
         concept_id: i64,
@@ -249,6 +287,64 @@ impl Database {
             )?;
         }
         Ok(())
+    }
+
+    pub fn set_initial_summary_if_empty(&self, concept_id: i64, summary: &str) -> Result<()> {
+        let trimmed = summary.trim();
+        if trimmed.is_empty() {
+            return Ok(());
+        }
+        self.conn.execute(
+            "UPDATE concepts SET summary = ?1 WHERE id = ?2 AND TRIM(summary) = ''",
+            params![trimmed, concept_id],
+        )?;
+        Ok(())
+    }
+
+    pub fn add_reading_link_if_missing(
+        &self,
+        concept_id: i64,
+        title: &str,
+        url: &str,
+        note: &str,
+    ) -> Result<()> {
+        let clean_url = url.trim();
+        if clean_url.is_empty() {
+            return Ok(());
+        }
+        let exists: i64 = self.conn.query_row(
+            "SELECT COUNT(*) FROM reading_links WHERE concept_id = ?1 AND url = ?2",
+            params![concept_id, clean_url],
+            |r| r.get(0),
+        )?;
+        if exists == 0 {
+            self.conn.execute(
+                "INSERT INTO reading_links (concept_id, title, url, note) VALUES (?1, ?2, ?3, ?4)",
+                params![concept_id, title.trim(), clean_url, note.trim()],
+            )?;
+        }
+        Ok(())
+    }
+
+    pub fn find_concept_ids_by_window_title(
+        &self,
+        window_title: &str,
+        limit: usize,
+    ) -> Result<Vec<i64>> {
+        let clean = window_title.trim();
+        if clean.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut stmt = self.conn.prepare(
+            "SELECT DISTINCT concept_id FROM sightings
+             WHERE window_title = ?1
+             ORDER BY id DESC
+             LIMIT ?2",
+        )?;
+        let rows = stmt
+            .query_map(params![clean, limit as i64], |r| r.get(0))?
+            .collect::<std::result::Result<Vec<i64>, _>>()?;
+        Ok(rows)
     }
 
     pub fn get_concept(&self, id: i64) -> Result<Option<Concept>> {
@@ -456,6 +552,82 @@ impl Database {
         )?;
         Ok(())
     }
+
+    pub fn get_setting(&self, key: &str) -> Result<Option<String>> {
+        self.conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                params![key],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(Into::into)
+    }
+
+    pub fn set_setting(&self, key: &str, value: &str) -> Result<()> {
+        self.conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![key, value],
+        )?;
+        Ok(())
+    }
+
+    pub fn get_capture_mode(&self) -> Result<String> {
+        Ok(self
+            .get_setting("capture_mode")?
+            .unwrap_or_else(|| "all".to_string()))
+    }
+
+    pub fn set_capture_mode(&self, mode: &str) -> Result<()> {
+        let normalized = if mode == "allowlist" { "allowlist" } else { "all" };
+        self.set_setting("capture_mode", normalized)
+    }
+
+    pub fn list_allowed_apps(&self) -> Result<Vec<String>> {
+        let mut stmt = self
+            .conn
+            .prepare("SELECT app_name FROM allowed_apps ORDER BY LOWER(app_name) ASC")?;
+        let rows = stmt
+            .query_map([], |r| r.get(0))?
+            .collect::<std::result::Result<Vec<String>, _>>()?;
+        Ok(rows)
+    }
+
+    pub fn set_allowed_apps(&self, apps: &[String]) -> Result<()> {
+        self.conn.execute("DELETE FROM allowed_apps", [])?;
+        let mut seen = std::collections::HashSet::new();
+        for app in apps {
+            let trimmed = app.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let key = trimmed.to_lowercase();
+            if seen.insert(key) {
+                self.conn.execute(
+                    "INSERT OR IGNORE INTO allowed_apps (app_name) VALUES (?1)",
+                    params![trimmed],
+                )?;
+            }
+        }
+        self.set_setting("allowed_apps_initialized", "1")?;
+        Ok(())
+    }
+
+    /// Initializes the app allowlist once on macOS using sensible study/coding apps found on disk.
+    pub fn ensure_default_allowed_apps(&self, defaults: &[String]) -> Result<()> {
+        if self.get_setting("allowed_apps_initialized")?.is_some() {
+            return Ok(());
+        }
+        if defaults.is_empty() {
+            return Ok(());
+        }
+        self.set_allowed_apps(defaults)?;
+        if self.get_setting("capture_mode")?.is_none() {
+            self.set_capture_mode("allowlist")?;
+        }
+        Ok(())
+    }
 }
 
 #[cfg(test)]
@@ -476,5 +648,10 @@ mod tests {
         assert_eq!(snap.stats.total_links, 1);
         assert_eq!(snap.stats.total_sightings, 1);
         assert_eq!(db.get_neighbors(a.id).unwrap().len(), 1);
+
+        db.upsert_link(a.id, b.id, "optimizes").unwrap();
+        assert_eq!(db.list_links().unwrap()[0].relation, "optimizes");
+        assert!(db.delete_link(b.id, a.id).unwrap());
+        assert_eq!(db.list_links().unwrap().len(), 0);
     }
 }

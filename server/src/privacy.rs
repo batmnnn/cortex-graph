@@ -2,12 +2,21 @@ pub const DEFAULT_BLOCKED_PATTERNS: &[&str] = &[
     "1password",
     "keychain",
     "bitwarden",
+    "passwords",
     "signal",
     "whatsapp",
     "messages",
     "incognito",
     "private browsing",
     ".env",
+    "system settings",
+    "system preferences",
+    "control center",
+    "activity monitor",
+    "127.0.0.1:14780",
+    "localhost:14780",
+    "cortex —",
+    "cortex -",
 ];
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,7 +43,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn blocks_password_managers_and_private_windows() {
+    fn blocks_password_managers_private_windows_and_os_chrome() {
         let rules: Vec<String> = DEFAULT_BLOCKED_PATTERNS
             .iter()
             .map(|s| (*s).to_string())
@@ -46,6 +55,14 @@ mod tests {
         ));
         assert!(matches!(
             check_window("Chrome", "Login — Incognito", &rules),
+            PrivacyCheck::Blocked { .. }
+        ));
+        assert!(matches!(
+            check_window("System Settings", "Privacy & Security", &rules),
+            PrivacyCheck::Blocked { .. }
+        ));
+        assert!(matches!(
+            check_window("Brave Browser", "Cortex - Brave - Work", &rules),
             PrivacyCheck::Blocked { .. }
         ));
         assert_eq!(
